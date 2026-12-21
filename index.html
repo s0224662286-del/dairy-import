@@ -53,6 +53,7 @@ tbody tr:hover td{background:#fafcff}
 details summary{cursor:pointer;color:var(--acc);font-size:13.5px}
 details ul{margin:8px 0 0;padding-left:20px;font-size:13.5px}
 svg text{font:11px "Microsoft JhengHei",sans-serif;fill:#667085}
+th small,td small{font-weight:400;font-size:11.5px}
 .leg{font-size:12.5px;color:var(--mut);display:flex;gap:16px;margin-top:4px}
 .leg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
 footer{font-size:12.5px;color:var(--mut);margin-top:18px;line-height:1.7}
@@ -73,8 +74,6 @@ footer{font-size:12.5px;color:var(--mut);margin-top:18px;line-height:1.7}
       <div class="f"><label>民國年</label><select id="selYear"></select></div>
       <div class="f" id="fStart"><label>起月</label><select id="selStart"></select></div>
       <div class="f"><label id="lblEnd">月份</label><select id="selEnd"></select></div>
-      <div class="f"><label>顯示數值</label>
-        <div class="seg" id="segMetric"><button data-v="w">進口量（公噸）</button><button data-v="v">進口值（千元）</button><button data-v="p">均價（千元/公噸）</button></div></div>
     </div>
     <div class="tip" id="tip"></div>
   </div>
@@ -85,11 +84,11 @@ footer{font-size:12.5px;color:var(--mut);margin-top:18px;line-height:1.7}
   <div class="card">
     <div class="row"><h2 id="tblTitle"></h2><button class="btn" id="btnCsv">下載 CSV</button></div>
     <div class="tw"><table id="tbl"></table></div>
-    <div class="tip">增減＝本期減比較期；增減率＝增減÷比較期。比較期無進口者以「新增」表示。價值為新台幣千元；均價＝價值÷重量。</div>
+    <div class="tip">比較欄：上排為增減（增減率），下排灰字為比較期數值。增減率＝增減÷比較期，比較期無進口者以「新增」表示。價值為新台幣千元；均價＝價值÷重量。</div>
   </div>
 
   <div class="card">
-    <div class="row"><h2 id="chartTitle"></h2></div>
+    <div class="row"><h2 id="chartTitle"></h2><div class="seg" style="font-size:13px" id="segMetric"><button data-v="w">進口量</button><button data-v="v">進口值</button><button data-v="p">均價</button></div></div>
     <div id="chart"></div>
     <div class="leg" id="legend"></div>
   </div>
@@ -183,13 +182,12 @@ function render(){
   const mt=st.metric, unit=METRIC[mt].u;
   const tA=totalOf(A.map), tB=totalOf(B.map), tC=totalOf(C.map);
 
-  // KPI
-  const cB=cmp(val(tA,mt),B.ok?val(tB,mt):null), cC=cmp(val(tA,mt),C.ok?val(tC,mt):null);
-  const kp=(t,c,base,lab)=>'<div class="d">'+t+'：<span class="'+c.cls+'">'+c.txtD+'（'+c.txtP+'）</span><br><span class="zero">'+lab+' '+fmt(base)+' '+unit+'</span></div>';
-  $('kpis').innerHTML=
-    '<div class="kpi"><div class="t">'+p.name.split('（')[0]+'｜'+per.cur.label+'｜各國家總 '+METRIC[mt].n+'</div><div class="n">'+fmt(val(tA,mt))+'<small>'+unit+'</small></div></div>'+
-    '<div class="kpi"><div class="t">較'+per.prev.tag+'</div>'+(B.ok?kp('增減',cB,val(tB,mt),per.prev.label):'<div class="d zero">比較期超出資料範圍</div>')+'</div>'+
-    '<div class="kpi"><div class="t">較'+per.ly.tag+'</div>'+(C.ok?kp('增減',cC,val(tC,mt),per.ly.label):'<div class="d zero">比較期超出資料範圍（資料自'+ymTxt(FIRST)+'起）</div>')+'</div>';
+  const MS=['w','v','p'];
+  const cmps=MS.map(m=>{const cur=val(tA,m),b=B.ok?val(tB,m):null,c=C.ok?val(tC,m):null;return {m,cur,b,c,cb:cmp(cur,b),cc:cmp(cur,c)};});
+  const sub=(lab,x,base,ok)=>ok?'<div class="d">'+lab+'：<span class="'+x.cls+'">'+x.txtD+'（'+x.txtP+'）</span></div>':'<div class="d zero">'+lab+'：超出資料範圍</div>';
+  $('kpis').innerHTML=cmps.map(k=>'<div class="kpi"><div class="t">'+p.name.split('（')[0]+'｜'+per.cur.label+'｜各國家總 '+METRIC[k.m].n+'</div>'+
+    '<div class="n">'+fmt(k.cur)+'<small>'+METRIC[k.m].u+'</small></div>'+
+    sub('較上月',k.cb,k.b,B.ok)+sub('較去年同期',k.cc,k.c,C.ok)+'</div>').join('');
 
   // 初步資料提醒
   const notes=[]; const pm1=LAST, pm2=LM>1?LAST-1:(LY-1)*100+12;
@@ -198,31 +196,32 @@ function render(){
   if(!A.ok) notes.push('⚠ 本期部分月份超出資料範圍，數字可能不完整。');
   $('notes').innerHTML=notes.map(n=>'<div class="note">'+n+'</div>').join('');
 
-  // 表格
+  // 表格：量・值・均價一次看
   const ccs=new Set([...Object.keys(A.map),...Object.keys(B.map),...Object.keys(C.map)]);
   const rows=[...ccs].map(cc=>({cc,name:D.countries[cc]||cc,a:A.map[cc]||[0,0],b:B.map[cc]||[0,0],c:C.map[cc]||[0,0]}))
     .sort((x,y2)=>y2.a[0]-x.a[0]||y2.c[0]-x.c[0]);
   const all=[{name:'各國家總',a:tA,b:tB,c:tC,tot:true},...rows];
-  const maxW=Math.max(1,...rows.map(r=>r.a[0]));
-  $('tblTitle').textContent=p.name.split('（')[0]+'｜'+per.cur.label+'｜'+METRIC[mt].n+'（'+unit+'）';
-  let h='<thead><tr><th rowspan="2">國家</th><th rowspan="2">'+per.cur.label+'</th><th rowspan="2">占比</th>'+
-        '<th class="g" colspan="3">較上月</th><th class="g" colspan="3">較去年同期</th></tr><tr>'+
-        '<th class="sep">'+per.prev.label+'</th><th>增減</th><th>增減率</th>'+
-        '<th class="sep">'+per.ly.label+'</th><th>增減</th><th>增減率</th></tr></thead><tbody>';
-  const csv=[['國家',per.cur.label,'占比%',per.prev.label,'較上月增減','較上月增減率',per.ly.label,'較去年同期增減','較去年同期增減率']];
+  $('tblTitle').textContent=p.name.split('（')[0]+'｜'+per.cur.label+'｜各國進口量・值・均價';
+  const sub3='<th>量<br><small>公噸</small></th><th>值<br><small>千元</small></th><th>均價<br><small>千元/公噸</small></th>';
+  let h='<thead><tr><th rowspan="2">國家</th><th rowspan="2">量占比</th><th class="g" colspan="3">本期 '+per.cur.label+'</th>'+
+        '<th class="g" colspan="3">較上月（'+per.prev.label+'）</th><th class="g" colspan="3">較去年同期（'+per.ly.label+'）</th></tr><tr>'+
+        sub3.replace('<th>','<th class="sep">')+sub3.replace('<th>','<th class="sep">')+sub3.replace('<th>','<th class="sep">')+'</tr></thead><tbody>';
+  const csv=[['國家','量占比%','本期量(公噸)','本期值(千元)','本期均價(千元/公噸)',
+    '上月量','上月值','上月均價','較上月量增減率','較上月值增減率','較上月均價增減率',
+    '去年同期量','去年同期值','去年同期均價','較去年同期量增減率','較去年同期值增減率','較去年同期均價增減率']];
+  const f1=x=>x==null?'':x.toFixed(1);
   for(const r of all){
-    const cur=val(r.a,mt), vb=B.ok?val(r.b,mt):null, vc=C.ok?val(r.c,mt):null;
-    const x=cmp(cur,vb), y2=cmp(cur,vc);
-    const share=(mt==='p'||tA[mt==='v'?1:0]<=0)?null:(r.a[mt==='v'?1:0]/tA[mt==='v'?1:0]*100);
-    const bar=(!r.tot&&mt==='w')?'<span class="bar" style="width:'+Math.round(r.a[0]/maxW*60)+'px"></span>':'';
-    h+='<tr'+(r.tot?' class="tot"':'')+'><td>'+r.name+'</td><td>'+fmt(cur)+bar+'</td><td>'+(share==null?'–':share.toFixed(1)+'%')+'</td>'+
-       '<td class="sep">'+fmt(vb)+'</td><td class="'+x.cls+'">'+x.txtD+'</td><td class="'+x.cls+'">'+x.txtP+'</td>'+
-       '<td class="sep">'+fmt(vc)+'</td><td class="'+y2.cls+'">'+y2.txtD+'</td><td class="'+y2.cls+'">'+y2.txtP+'</td></tr>';
-    csv.push([r.name,cur==null?'':cur.toFixed(1),share==null?'':share.toFixed(1),vb==null?'':vb.toFixed(1),
-      x.d==null?'':x.d.toFixed(1),x.txtP,vc==null?'':vc.toFixed(1),y2.d==null?'':y2.d.toFixed(1),y2.txtP]);
+    const cur=MS.map(m=>val(r.a,m)), vb=MS.map(m=>B.ok?val(r.b,m):null), vc=MS.map(m=>C.ok?val(r.c,m):null);
+    const xb=MS.map((m,i)=>cmp(cur[i],vb[i])), xc=MS.map((m,i)=>cmp(cur[i],vc[i]));
+    const share=tA[0]>0?r.a[0]/tA[0]*100:null;
+    h+='<tr'+(r.tot?' class="tot"':'')+'><td>'+r.name+'</td><td>'+(share==null?'–':share.toFixed(1)+'%')+'</td>'+
+       cur.map((v,i)=>'<td'+(i===0?' class="sep"':'')+'>'+fmt(v)+'</td>').join('')+
+       xb.map((x,i)=>cell2(x,vb[i],i===0)).join('')+xc.map((x,i)=>cell2(x,vc[i],i===0)).join('')+'</tr>';
+    csv.push([r.name,f1(share),...cur.map(f1),...vb.map(f1),...xb.map(x=>x.txtP),...vc.map(f1),...xc.map(x=>x.txtP)]);
   }
+  function cell2(x,base,first){return '<td class="'+x.cls+(first?' sep':'')+'">'+x.txtD+' <small>('+x.txtP+')</small><br><small class="zero">'+fmt(base)+'</small></td>';}
   $('tbl').innerHTML=h+'</tbody>';
-  LASTTABLE={csv,name:p.name.split('（')[0]+'_'+per.cur.label+'_'+METRIC[mt].n};
+  LASTTABLE={csv,name:p.name.split('（')[0]+'_'+per.cur.label};
   renderChart(p,per);
 }
 
