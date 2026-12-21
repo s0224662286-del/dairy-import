@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>乳品進口量查詢</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--mut:#667085;--line:#e3e7ee;--acc:#1f5fbf;--accbg:#e8f0fc;
+--up:#c2410c;--down:#0f766e;--warn:#fff7e6;--warnl:#f1d9a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px}
+.status{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+.status b{font-weight:600}
+.status .k{color:var(--mut)}
+.status.err{border-color:#f0b4a8;background:#fff3f0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:4px}
+.f>label{font-size:12.5px;color:var(--mut)}
+select{font:inherit;padding:6px 8px;border:1px solid #cfd5df;border-radius:7px;background:#fff;min-width:78px}
+.seg{display:inline-flex;border:1px solid #cfd5df;border-radius:7px;overflow:hidden}
+.seg button{font:inherit;border:0;background:#fff;padding:6px 14px;cursor:pointer;border-right:1px solid #cfd5df}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tip{font-size:12.5px;color:var(--mut);margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.kpi .t{font-size:12.5px;color:var(--mut)}
+.kpi .n{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.kpi .n small{font-size:13px;font-weight:400;color:var(--mut);margin-left:4px}
+.kpi .d{font-size:13.5px;margin-top:2px}
+.up{color:var(--up)}.down{color:var(--down)}.zero{color:var(--mut)}
+.note{background:var(--warn);border:1px solid var(--warnl);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{background:#f1f4f9;font-weight:600;font-size:13px}
+th.g{text-align:center;border-left:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:inherit}
+td:first-child{background:#fff}
+tr.tot td{font-weight:700;background:#f7f9fc}
+tr.tot td:first-child{background:#f7f9fc}
+td.sep,th.sep{border-left:1px solid var(--line)}
+tbody tr:hover td{background:#fafcff}
+.bar{display:inline-block;height:6px;background:var(--acc);border-radius:3px;opacity:.55;vertical-align:middle;margin-left:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.row h2{font-size:16px;margin:0}
+.btn{font:inherit;font-size:13px;border:1px solid #cfd5df;background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer}
+.btn:hover{background:var(--accbg)}
+details summary{cursor:pointer;color:var(--acc);font-size:13.5px}
+details ul{margin:8px 0 0;padding-left:20px;font-size:13.5px}
+svg text{font:11px "Microsoft JhengHei",sans-serif;fill:#667085}
+.leg{font-size:12.5px;color:var(--mut);display:flex;gap:16px;margin-top:4px}
+.leg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+footer{font-size:12.5px;color:var(--mut);margin-top:18px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>乳品進口量查詢</h1>
+  <div class="sub">鮮乳・液態乳・保久乳・冷凍濃縮乳｜各國進口量值（新台幣）｜資料來源：農業部農產貿易統計</div>
+
+  <div class="status" id="status"></div>
+
+  <div class="card">
+    <div class="ctl">
+      <div class="f"><label>品項</label><select id="selProd"></select></div>
+      <div class="f"><label>查詢方式</label>
+        <div class="seg" id="segMode"><button data-v="month">單月</button><button data-v="cum">累計</button></div></div>
+      <div class="f"><label>民國年</label><select id="selYear"></select></div>
+      <div class="f" id="fStart"><label>起月</label><select id="selStart"></select></div>
+      <div class="f"><label id="lblEnd">月份</label><select id="selEnd"></select></div>
+      <div class="f"><label>顯示數值</label>
+        <div class="seg" id="segMetric"><button data-v="w">進口量（公噸）</button><button data-v="v">進口值（千元）</button><button data-v="p">均價（千元/公噸）</button></div></div>
+    </div>
+    <div class="tip" id="tip"></div>
+  </div>
+
+  <div id="kpis" class="kpis"></div>
+  <div id="notes"></div>
+
+  <div class="card">
+    <div class="row"><h2 id="tblTitle"></h2><button class="btn" id="btnCsv">下載 CSV</button></div>
+    <div class="tw"><table id="tbl"></table></div>
+    <div class="tip">增減＝本期減比較期；增減率＝增減÷比較期。比較期無進口者以「新增」表示。價值為新台幣千元；均價＝價值÷重量。</div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2 id="chartTitle"></h2></div>
+    <div id="chart"></div>
+    <div class="leg" id="legend"></div>
+  </div>
+
+  <div class="card">
+    <details><summary>資料更新紀錄</summary><ul id="hist"></ul></details>
+  </div>
+
+  <footer>
+    自動更新：每天中午 12:00 由工作排程器向農業部系統重新查詢一次（電腦當時關機則開機後補跑）；只要有任何數字變動（新月份或舊月份修正），就會更新「資料更新時間」。<br>
+    液態乳＝鮮乳＋保久乳＋其他液態乳。最近兩個月為初步資料，之後可能被修正。
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+const D = window.DAIRY_DATA;
+const $ = id => document.getElementById(id);
+if(!D || !D.meta || !D.meta.latest_ym){ document.body.innerHTML='<p style="padding:30px">尚無資料，請先執行「立即更新.bat」。</p>'; return; }
+const M = D.meta, FIRST = M.first_ym, LAST = M.latest_ym;
+const LY = Math.floor(LAST/100), LM = LAST%100, FY = Math.floor(FIRST/100), FM = FIRST%100;
+
+const PRODS = [
+  {key:'liquid', name:'液態乳（鮮乳＋保久乳＋其他液態乳）', parts:['milk','uht','other']},
+  {key:'milk',   name:'鮮乳', parts:['milk']},
+  {key:'uht',    name:'保久乳', parts:['uht']},
+  {key:'other',  name:'其他液態乳', parts:['other']},
+  {key:'frozen', name:'冷凍濃縮乳', parts:['frozen']},
+];
+const METRIC = {w:{n:'進口量',u:'公噸'}, v:{n:'進口值',u:'千元'}, p:{n:'均價',u:'千元/公噸'}};
+const st = {prod:'liquid', mode:'month', y:LY, s:LM, e:LM, metric:'w'};
+
+/* ---------- 狀態列 ---------- */
+function ymTxt(ym){return Math.floor(ym/100)+'年'+(ym%100)+'月';}
+function renderStatus(){
+  const el=$('status');
+  let h='<div><span class="k">資料最後更新：</span><b>'+(M.data_changed_at||'—')+'</b></div>'+
+        '<div><span class="k">最後檢查農業部系統：</span><b>'+(M.checked_at||'—')+'</b></div>'+
+        '<div><span class="k">資料涵蓋至：</span><b>'+ymTxt(LAST)+'</b></div>'+
+        '<div><span class="k">下次檢查：</span><b>每天 12:00</b></div>';
+  if(M.last_status==='error'){ el.classList.add('err'); h+='<div style="flex-basis:100%" class="up">⚠ 最近一次檢查失敗（顯示的是上次成功的資料）：'+(M.last_error||'')+'</div>'; }
+  el.innerHTML=h;
+  $('hist').innerHTML=(M.history||[]).map(x=>'<li>'+x.at+'　'+x.note+'（資料至 '+ymTxt(x.latest_ym)+'）</li>').join('')||'<li>尚無紀錄</li>';
+}
+
+/* ---------- 資料運算 ---------- */
+function agg(p,y,s,e){
+  const out={}; let ok=true;
+  for(let m=s;m<=e;m++){
+    const k=y*100+m;
+    if(k<FIRST||k>LAST){ok=false;continue;}
+    for(const part of p.parts){
+      const mm=D.products[part].months[k]; if(!mm) continue;
+      for(const cc in mm){ const a=out[cc]||(out[cc]=[0,0]); a[0]+=mm[cc][0]; a[1]+=mm[cc][1]; }
+    }
+  }
+  return {map:out, ok};
+}
+function totalOf(map){const t=[0,0];for(const cc in map){t[0]+=map[cc][0];t[1]+=map[cc][1];}return t;}
+function val(a,metric){ if(!a) return null; if(metric==='w') return a[0]; if(metric==='v') return a[1]; return a[0]>0?a[1]/a[0]:null; }
+function fmt(x){ return x==null?'–':x.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}); }
+function fmtSigned(x){ if(x==null) return '–'; const s=fmt(Math.abs(x)); return (x>0?'+':x<0?'−':'')+s; }
+function cmp(cur,base){ // 回傳 {d, pct, cls, arrow, txtD, txtP}
+  if(cur==null||base==null) return {txtD:'–',txtP:'–',cls:'zero'};
+  const d=cur-base; const r=Math.abs(d)<0.05?0:d;
+  let pct=null, txtP='–';
+  if(base>0){ pct=r/base*100; txtP=(r>0?'+':r<0?'−':'')+Math.abs(pct).toFixed(1)+'%'; if(r===0) txtP='0.0%'; }
+  else if(cur>0){ txtP='新增'; }
+  const cls=r>0?'up':r<0?'down':'zero', arrow=r>0?'▲ ':r<0?'▼ ':'';
+  return {d:r,pct,cls,txtD:arrow+(r===0?'0.0':fmt(Math.abs(r))),txtP};
+}
+
+/* ---------- 期間定義 ---------- */
+function labelRange(y,s,e,cum){ return cum? y+'年'+s+'~'+e+'月累計' : y+'年'+s+'月'; }
+function periods(){
+  const {y,s,e}=st, cum=st.mode==='cum'&&s!==e;
+  const cur={y,s,e,cum,label:labelRange(y,s,e,cum)};
+  let prev;
+  if(!cum){ let py=y,pm=s-1; if(pm<1){pm=12;py--;} prev={y:py,s:pm,e:pm,cum:false,label:labelRange(py,pm,pm,false)}; prev.tag='上月'; }
+  else { prev={y,s,e:e-1,cum:(e-1)>s,label:labelRange(y,s,e-1,(e-1)>s)}; prev.tag='上月（累計至'+(e-1)+'月）'; }
+  const ly={y:y-1,s,e,cum,label:labelRange(y-1,s,e,cum),tag:'去年同期'};
+  return {cur,prev,ly};
+}
+
+/* ---------- 主繪製 ---------- */
+let LASTTABLE=null;
+function render(){
+  const p=PRODS.find(x=>x.key===st.prod), per=periods();
+  const A=agg(p,per.cur.y,per.cur.s,per.cur.e), B=agg(p,per.prev.y,per.prev.s,per.prev.e), C=agg(p,per.ly.y,per.ly.s,per.ly.e);
+  const mt=st.metric, unit=METRIC[mt].u;
+  const tA=totalOf(A.map), tB=totalOf(B.map), tC=totalOf(C.map);
+
+  // KPI
+  const cB=cmp(val(tA,mt),B.ok?val(tB,mt):null), cC=cmp(val(tA,mt),C.ok?val(tC,mt):null);
+  const kp=(t,c,base,lab)=>'<div class="d">'+t+'：<span class="'+c.cls+'">'+c.txtD+'（'+c.txtP+'）</span><br><span class="zero">'+lab+' '+fmt(base)+' '+unit+'</span></div>';
+  $('kpis').innerHTML=
+    '<div class="kpi"><div class="t">'+p.name.split('（')[0]+'｜'+per.cur.label+'｜各國家總 '+METRIC[mt].n+'</div><div class="n">'+fmt(val(tA,mt))+'<small>'+unit+'</small></div></div>'+
+    '<div class="kpi"><div class="t">較'+per.prev.tag+'</div>'+(B.ok?kp('增減',cB,val(tB,mt),per.prev.label):'<div class="d zero">比較期超出資料範圍</div>')+'</div>'+
+    '<div class="kpi"><div class="t">較'+per.ly.tag+'</div>'+(C.ok?kp('增減',cC,val(tC,mt),per.ly.label):'<div class="d zero">比較期超出資料範圍（資料自'+ymTxt(FIRST)+'起）</div>')+'</div>';
+
+  // 初步資料提醒
+  const notes=[]; const pm1=LAST, pm2=LM>1?LAST-1:(LY-1)*100+12;
+  const touch=(per2)=>{for(let m=per2.s;m<=per2.e;m++){const k=per2.y*100+m;if(k===pm1||k===pm2)return true;}return false;};
+  if(touch(per.cur)||touch(per.prev)) notes.push('⚠ 查詢期間包含最近兩個月（'+ymTxt(pm2)+'、'+ymTxt(pm1)+'），為初步資料，之後可能被農業部修正。');
+  if(!A.ok) notes.push('⚠ 本期部分月份超出資料範圍，數字可能不完整。');
+  $('notes').innerHTML=notes.map(n=>'<div class="note">'+n+'</div>').join('');
+
+  // 表格
+  const ccs=new Set([...Object.keys(A.map),...Object.keys(B.map),...Object.keys(C.map)]);
+  const rows=[...ccs].map(cc=>({cc,name:D.countries[cc]||cc,a:A.map[cc]||[0,0],b:B.map[cc]||[0,0],c:C.map[cc]||[0,0]}))
+    .sort((x,y2)=>y2.a[0]-x.a[0]||y2.c[0]-x.c[0]);
+  const all=[{name:'各國家總',a:tA,b:tB,c:tC,tot:true},...rows];
+  const maxW=Math.max(1,...rows.map(r=>r.a[0]));
+  $('tblTitle').textContent=p.name.split('（')[0]+'｜'+per.cur.label+'｜'+METRIC[mt].n+'（'+unit+'）';
+  let h='<thead><tr><th rowspan="2">國家</th><th rowspan="2">'+per.cur.label+'</th><th rowspan="2">占比</th>'+
+        '<th class="g" colspan="3">較上月</th><th class="g" colspan="3">較去年同期</th></tr><tr>'+
+        '<th class="sep">'+per.prev.label+'</th><th>增減</th><th>增減率</th>'+
+        '<th class="sep">'+per.ly.label+'</th><th>增減</th><th>增減率</th></tr></thead><tbody>';
+  const csv=[['國家',per.cur.label,'占比%',per.prev.label,'較上月增減','較上月增減率',per.ly.label,'較去年同期增減','較去年同期增減率']];
+  for(const r of all){
+    const cur=val(r.a,mt), vb=B.ok?val(r.b,mt):null, vc=C.ok?val(r.c,mt):null;
+    const x=cmp(cur,vb), y2=cmp(cur,vc);
+    const share=(mt==='p'||tA[mt==='v'?1:0]<=0)?null:(r.a[mt==='v'?1:0]/tA[mt==='v'?1:0]*100);
+    const bar=(!r.tot&&mt==='w')?'<span class="bar" style="width:'+Math.round(r.a[0]/maxW*60)+'px"></span>':'';
+    h+='<tr'+(r.tot?' class="tot"':'')+'><td>'+r.name+'</td><td>'+fmt(cur)+bar+'</td><td>'+(share==null?'–':share.toFixed(1)+'%')+'</td>'+
+       '<td class="sep">'+fmt(vb)+'</td><td class="'+x.cls+'">'+x.txtD+'</td><td class="'+x.cls+'">'+x.txtP+'</td>'+
+       '<td class="sep">'+fmt(vc)+'</td><td class="'+y2.cls+'">'+y2.txtD+'</td><td class="'+y2.cls+'">'+y2.txtP+'</td></tr>';
+    csv.push([r.name,cur==null?'':cur.toFixed(1),share==null?'':share.toFixed(1),vb==null?'':vb.toFixed(1),
+      x.d==null?'':x.d.toFixed(1),x.txtP,vc==null?'':vc.toFixed(1),y2.d==null?'':y2.d.toFixed(1),y2.txtP]);
+  }
+  $('tbl').innerHTML=h+'</tbody>';
+  LASTTABLE={csv,name:p.name.split('（')[0]+'_'+per.cur.label+'_'+METRIC[mt].n};
+  renderChart(p,per);
+}
+
+/* ---------- 趨勢圖：所選年 vs 前一年 逐月 ---------- */
+function monthVal(p,y,m){ const k=y*100+m; if(k<FIRST||k>LAST) return null; return val(totalOf(agg(p,y,m,m).map),st.metric); }
+function renderChart(p,per){
+  const y=st.y, W=720,H=230,L=58,R=14,T=14,B=28, mt=st.metric;
+  const cur=[],prv=[]; for(let m=1;m<=12;m++){cur.push(monthVal(p,y,m));prv.push(monthVal(p,y-1,m));}
+  const vs=[...cur,...prv].filter(v=>v!=null); const mx=Math.max(1,...vs)*1.08;
+  const X=m=>L+(m-1)*(W-L-R)/11, Y=v=>T+(1-v/mx)*(H-T-B);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="逐月趨勢">';
+  for(let i=0;i<=4;i++){const v=mx*i/4,yy=Y(v);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="#e8ebf1"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end">'+Math.round(v).toLocaleString()+'</text>';}
+  const lo=st.mode==='cum'?st.s:st.s, hi=st.e;
+  s+='<rect x="'+(X(lo)-8)+'" y="'+T+'" width="'+(X(hi)-X(lo)+16)+'" height="'+(H-T-B)+'" fill="#1f5fbf" opacity=".07"/>';
+  for(let m=1;m<=12;m++) s+='<text x="'+X(m)+'" y="'+(H-8)+'" text-anchor="middle">'+m+'月</text>';
+  const path=(arr,col,dash)=>{let d='',pen=false,dots='';arr.forEach((v,i)=>{if(v==null){pen=false;return;}d+=(pen?'L':'M')+X(i+1).toFixed(1)+' '+Y(v).toFixed(1);pen=true;
+    dots+='<circle cx="'+X(i+1)+'" cy="'+Y(v)+'" r="3" fill="'+col+'"><title>'+(i+1)+'月：'+fmt(v)+'</title></circle>';});
+    return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" '+(dash?'stroke-dasharray="5 4"':'')+'/>'+dots;};
+  s+=path(prv,'#9aa5b8',true)+path(cur,'#1f5fbf',false)+'</svg>';
+  $('chart').innerHTML=s;
+  $('chartTitle').textContent=p.name.split('（')[0]+'｜各國家總逐月'+METRIC[mt].n+'（'+METRIC[mt].u+'）｜'+y+'年 vs '+(y-1)+'年';
+  $('legend').innerHTML='<span><i style="background:#1f5fbf"></i>'+y+'年</span><span><i style="background:#9aa5b8"></i>'+(y-1)+'年</span><span>淡藍底色＝目前查詢月份</span>';
+}
+
+/* ---------- 控制項 ---------- */
+function opts(sel,arr,cur){ sel.innerHTML=arr.map(a=>'<option value="'+a[0]+'"'+(a[0]===cur?' selected':'')+'>'+a[1]+'</option>').join(''); }
+function monthRange(y){ const lo=y===FY?FM:1, hi=y===LY?LM:12, a=[]; for(let m=lo;m<=hi;m++)a.push([m,m+'月']); return a; }
+function syncControls(){
+  const years=[]; for(let y=LY;y>=FY;y--) years.push([y,y+'年']);
+  opts($('selYear'),years,st.y);
+  const mr=monthRange(st.y), mins=mr[0][0], maxs=mr[mr.length-1][0];
+  st.e=Math.min(Math.max(st.e,mins),maxs); st.s=Math.min(Math.max(st.s,mins),maxs);
+  if(st.mode==='month') st.s=st.e;
+  if(st.mode==='cum' && st.s>st.e) st.s=st.e;
+  opts($('selEnd'),mr,st.e);
+  opts($('selStart'),mr.filter(a=>a[0]<=st.e),st.s);
+  $('fStart').style.display=st.mode==='cum'?'':'none';
+  $('lblEnd').textContent=st.mode==='cum'?'迄月':'月份';
+  [...$('segMode').children].forEach(b=>b.classList.toggle('on',b.dataset.v===st.mode));
+  [...$('segMetric').children].forEach(b=>b.classList.toggle('on',b.dataset.v===st.metric));
+  $('tip').textContent=st.mode==='cum'
+    ? '累計：加總「起月～迄月」。較上月＝同起月累計至上一個月；較去年同期＝去年同一段月份。（全年累計：起月選 1 月、迄月選 12 月或目前最新月）'
+    : '單月：較上月＝前一個月（1 月則比前一年 12 月）；較去年同期＝去年同月。';
+}
+function refresh(){ syncControls(); render(); }
+
+opts($('selProd'),PRODS.map(p=>[p.key,p.name]),st.prod);
+$('selProd').onchange=e=>{st.prod=e.target.value;refresh();};
+$('selYear').onchange=e=>{st.y=+e.target.value;refresh();};
+$('selEnd').onchange=e=>{st.e=+e.target.value;refresh();};
+$('selStart').onchange=e=>{st.s=+e.target.value;refresh();};
+$('segMode').onclick=e=>{const v=e.target.dataset&&e.target.dataset.v; if(!v)return; st.mode=v; if(v==='cum'){st.s=1;if(st.y===FY)st.s=FM;} refresh();};
+$('segMetric').onclick=e=>{const v=e.target.dataset&&e.target.dataset.v; if(!v)return; st.metric=v; refresh();};
+$('btnCsv').onclick=()=>{
+  if(!LASTTABLE) return;
+  const body=LASTTABLE.csv.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+body],{type:'text/csv;charset=utf-8'}));
+  a.download=LASTTABLE.name+'.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+renderStatus(); refresh();
+})();
+</script>
+</body>
+</html>
