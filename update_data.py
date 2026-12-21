@@ -208,6 +208,23 @@ def main():
     return 0
 
 
+def push_with_gh_token(run):
+    """排程（無視窗）環境下 git 的互動式認證不可用，改用 gh 的登入權杖直接帶在這次推送上。"""
+    import subprocess, base64
+    gh = r'C:\Program Files\GitHub CLI\gh.exe'
+    if not os.path.exists(gh):
+        gh = 'gh'
+    flags = 0x08000000 if os.name == 'nt' else 0   # CREATE_NO_WINDOW
+    subprocess.run([gh, 'api', 'user', '--silent'], capture_output=True, timeout=60, creationflags=flags)  # 順便觸發權杖更新
+    tok = subprocess.run([gh, 'auth', 'token'], capture_output=True, text=True, timeout=60,
+                         creationflags=flags).stdout.strip()
+    if not tok:
+        return run('push')
+    b64 = base64.b64encode(('x-access-token:' + tok).encode()).decode()
+    return run('-c', 'credential.helper=', '-c',
+               'http.https://github.com/.extraheader=AUTHORIZATION: basic ' + b64, 'push')
+
+
 def push_to_github():
     """把 data.js / data.json 推到 GitHub（GitHub Pages 會自動重新發布）。失敗只記錄，不影響本機資料。"""
     import subprocess
@@ -220,7 +237,7 @@ def push_to_github():
             log('雲端：沒有需要推送的變動')
             return
         r = run('commit', '-m', 'update data ' + now_str())
-        r = run('push')
+        r = push_with_gh_token(run)
         log('雲端推送' + ('成功' if r.returncode == 0 else '失敗：' + (r.stderr or '')[-200:]))
     except Exception as e:
         log('雲端推送失敗：%s' % e)
