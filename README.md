@@ -15,3 +15,9 @@
 ## 檔案
 `index.html` 網頁｜`data.js` / `data.json` 資料（自動產生）｜`update_data.py` 更新器｜`moa_core.py` 農業部查詢核心（複製自 moa_web）。
 品項稅則號列在 `update_data.py` 的 `PRODUCTS`，起查年月為民國 110 年 1 月。
+
+## 雲端版
+網站：https://s0224662286-del.github.io/dairy-import/（GitHub Pages）。
+GitHub 的伺服器連不上農業部網站，所以由本機排程抓資料後 `--push` 推到 GitHub，Pages 自動重新發布。
+推送用的 gh 登入存在 `C:\Users\user\.dairy_gh`（排程讀不到 AppData 內的登入）；權杖過期或失效時，用
+`$env:GH_CONFIG_DIR='C:\Users\user\.dairy_gh'; gh auth login --insecure-storage -s workflow` 重新登入。

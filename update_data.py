@@ -215,10 +215,15 @@ def push_with_gh_token(run):
     if not os.path.exists(gh):
         gh = 'gh'
     flags = 0x08000000 if os.name == 'nt' else 0   # CREATE_NO_WINDOW
+    cfg = os.path.join(os.path.expanduser('~'), '.dairy_gh')   # 專用 gh 登入設定（不放 AppData / OneDrive）
+    if os.path.isdir(cfg):
+        os.environ['GH_CONFIG_DIR'] = cfg
     subprocess.run([gh, 'api', 'user', '--silent'], capture_output=True, timeout=60, creationflags=flags)  # 順便觸發權杖更新
-    tok = subprocess.run([gh, 'auth', 'token'], capture_output=True, text=True, timeout=60,
-                         creationflags=flags).stdout.strip()
+    p = subprocess.run([gh, 'auth', 'token'], capture_output=True, text=True, timeout=60,
+                       creationflags=flags)
+    tok = p.stdout.strip()
     if not tok:
+        log('gh 取不到權杖：' + (p.stderr or '')[:200])
         return run('push')
     b64 = base64.b64encode(('x-access-token:' + tok).encode()).decode()
     return run('-c', 'credential.helper=', '-c',
