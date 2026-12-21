@@ -208,5 +208,26 @@ def main():
     return 0
 
 
+def push_to_github():
+    """把 data.js / data.json 推到 GitHub（GitHub Pages 會自動重新發布）。失敗只記錄，不影響本機資料。"""
+    import subprocess
+    def run(*a):
+        return subprocess.run(['git'] + list(a), cwd=HERE, capture_output=True, text=True,
+                              encoding='utf-8', errors='replace', timeout=120)
+    try:
+        run('add', 'data.js', 'data.json')
+        if run('diff', '--cached', '--quiet').returncode == 0:
+            log('雲端：沒有需要推送的變動')
+            return
+        r = run('commit', '-m', 'update data ' + now_str())
+        r = run('push')
+        log('雲端推送' + ('成功' if r.returncode == 0 else '失敗：' + (r.stderr or '')[-200:]))
+    except Exception as e:
+        log('雲端推送失敗：%s' % e)
+
+
 if __name__ == '__main__':
-    sys.exit(main())
+    code = main()
+    if '--push' in sys.argv:
+        push_to_github()
+    sys.exit(code)

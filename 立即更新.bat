@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-python update_data.py
+python update_data.py --push
 echo.
 pause
