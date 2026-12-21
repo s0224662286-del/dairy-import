@@ -233,10 +233,11 @@ def push_to_github():
                               encoding='utf-8', errors='replace', timeout=120)
     try:
         run('add', 'data.js', 'data.json')
-        if run('diff', '--cached', '--quiet').returncode == 0:
+        if run('diff', '--cached', '--quiet').returncode != 0:
+            run('commit', '-m', 'update data ' + now_str())
+        if not run('rev-list', 'origin/main..HEAD').stdout.strip():
             log('雲端：沒有需要推送的變動')
             return
-        r = run('commit', '-m', 'update data ' + now_str())
         r = push_with_gh_token(run)
         log('雲端推送' + ('成功' if r.returncode == 0 else '失敗：' + (r.stderr or '')[-200:]))
     except Exception as e:
