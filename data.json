@@ -1,13 +1,13 @@
 {
  "meta": {
   "source": "農業部農產貿易統計 TradeCcc（agrstat.moa.gov.tw）",
-  "checked_at": "2026-12-29 09:25",
+  "checked_at": "2026-12-30 12:00",
   "data_changed_at": "2026-12-21 10:48",
   "data_hash": "85f3639deb326129afe971d141f3c264",
   "first_ym": 11001,
   "latest_ym": 11511,
-  "last_status": "ok",
-  "last_error": "",
+  "last_status": "error",
+  "last_error": "HTTPSConnectionPool(host='agrstat.moa.gov.tw', port=443): Max retries exceeded with url: /moasdweb/inquire/TradeCcc.aspx (Caused by NameResolutionError(\"HTTPSConnection(host='agrstat.moa.gov.tw', port=443): Failed to resolve 'agrstat.moa.gov.tw' ([Errno 11001] getaddrinfo failed)\"))",
   "history": [
    {
     "at": "2026-12-21 10:48",
